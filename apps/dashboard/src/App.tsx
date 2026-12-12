@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { usePrivy, useWallets } from '@privy-io/react-auth'
+import { isMobile, metamaskDeepLink, useWallet } from './wallet'
 
 type NodeRow = {
   nodeId: string
@@ -23,24 +23,17 @@ function fmtDur(sec: number) {
 const short = (a: string) => (a ? a.slice(0, 6) + '…' + a.slice(-4) : '')
 
 export default function App() {
-  const { ready, authenticated, user, login, logout } = usePrivy()
-  const { wallets } = useWallets()
+  const { address, hasWallet, walletName, connecting, error, connect, disconnect } = useWallet()
   const [nodes, setNodes] = useState<NodeRow[]>([])
   const [total, setTotal] = useState(0)
   const [stats, setStats] = useState<Stats | null>(null)
   const [leaders, setLeaders] = useState<LeaderRow[]>([])
   const [linkMsg, setLinkMsg] = useState('')
+  const [linkCode, setLinkCode] = useState(() => new URLSearchParams(location.search).get('link') || '')
+  const [linking, setLinking] = useState(false)
   const timer = useRef<number | null>(null)
-  // if wallet sign-in hasn't come up after a few seconds, say so instead of spinning forever
-  const [slow, setSlow] = useState(false)
-  useEffect(() => {
-    if (ready) return
-    const t = window.setTimeout(() => setSlow(true), 8000)
-    return () => clearTimeout(t)
-  }, [ready])
 
   const api = location.origin
-  const address = (user?.wallet?.address || wallets[0]?.address || '').toLowerCase()
 
   async function loadNodes(addr: string) {
     try {
@@ -76,76 +69,109 @@ export default function App() {
     if (timer.current) clearInterval(timer.current)
     timer.current = window.setInterval(() => loadNodes(address), 30000)
 
-    const code = new URLSearchParams(location.search).get('link')
-    if (code) {
-      fetch(api + '/v1/node/link-approve', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ code, address }),
-      })
-        .then((r) => r.json())
-        .then((j) => {
-          if (j.ok) {
-            setLinkMsg('✓ Node linked to your wallet — return to the Gennode app.')
-            loadNodes(address)
-          } else {
-            setLinkMsg('Could not link the node: ' + (j.error || 'unknown'))
-          }
-        })
-        .catch(() => {})
-    }
     return () => {
       if (timer.current) clearInterval(timer.current)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [address])
 
+  // the desktop app opens /?link=CODE — the wallet owner approves it explicitly (no auto-approve)
+  async function approveLink() {
+    if (!address || !linkCode) return
+    setLinking(true)
+    try {
+      const j = await (
+        await fetch(api + '/v1/node/link-approve', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ code: linkCode, address }),
+        })
+      ).json()
+      if (j.ok) {
+        setLinkMsg('✓ Node linked to ' + short(address) + ' — return to the Gennode app.')
+        loadNodes(address)
+      } else {
+        setLinkMsg('Could not link the node: ' + (j.error || 'unknown') + '. Start the link again from the app.')
+      }
+    } catch {
+      setLinkMsg('Could not reach the network. Try again.')
+    } finally {
+      setLinking(false)
+      setLinkCode('')
+      history.replaceState(null, '', location.pathname)
+    }
+  }
+
+  const connectButton = hasWallet ? (
+    <button className="primary big" onClick={connect} disabled={connecting}>
+      {connecting ? 'Check your wallet…' : 'Connect ' + walletName}
+    </button>
+  ) : isMobile() ? (
+    <a className="btn primary big" href={metamaskDeepLink()}>
+      Open in MetaMask app
+    </a>
+  ) : (
+    <a className="btn primary big" href="https://metamask.io/download/" target="_blank" rel="noreferrer">
+      Install MetaMask
+    </a>
+  )
+
   return (
     <div className="app">
       <header>
         <span className="brand">🧬 GENNODE</span>
         <span className="spacer" />
-        {!ready ? (
-          <span className="pill muted">{slow ? "sign-in offline" : "connecting…"}</span>
-        ) : authenticated ? (
+        {address ? (
           <span className="row">
-            <span className="pill">{address ? short(address) : 'no wallet'}</span>
-            <button className="ghost" onClick={logout}>
-              Log out
+            <span className="pill">{short(address)}</span>
+            <button className="ghost" onClick={disconnect}>
+              Disconnect
             </button>
           </span>
-        ) : (
-          <button className="primary" onClick={login}>
-            Connect
+        ) : hasWallet ? (
+          <button className="primary" onClick={connect} disabled={connecting}>
+            Connect wallet
           </button>
-        )}
+        ) : null}
       </header>
 
       <h1>Your node dashboard</h1>
       <p className="muted">
-        Connect with email, a social account, or a wallet. Privy gives you a wallet, and your node's rewards link to it.
+        Connect your wallet (MetaMask or any browser wallet) to see your nodes and points. Your node's rewards link to this address.
       </p>
 
       {linkMsg && <div className="card accent">{linkMsg}</div>}
 
-      {!ready ? (
-        <div className="card center">
-          {slow ? (
-            <p className="muted">
-              Wallet sign-in is temporarily unavailable. Your node keeps earning points as usual. To link a
-              payout wallet from the terminal, run <code>npx @gennode/node wallet 0xYOUR_ADDRESS</code>. The live
-              network stats and leaderboard below are unaffected.
-            </p>
+      {linkCode && (
+        <div className="card accent center">
+          <h3>Link your node</h3>
+          {address ? (
+            <>
+              <p className="muted">
+                The Gennode app asked to link a node to <b className="mono">{short(address)}</b>. Rewards for that node go
+                to this wallet.
+              </p>
+              <button className="primary big" onClick={approveLink} disabled={linking}>
+                {linking ? 'Linking…' : 'Link node to this wallet'}
+              </button>
+            </>
           ) : (
-            <p className="muted">Loading wallet sign-in…</p>
+            <>
+              <p className="muted">Connect your wallet to finish linking the node you started in the Gennode app.</p>
+              {connectButton}
+            </>
           )}
         </div>
-      ) : !authenticated ? (
+      )}
+
+      {!address ? (
         <div className="card center">
           <p className="muted">Connect to see your node and points.</p>
-          <button className="primary big" onClick={login}>
-            Connect with Privy
-          </button>
+          {connectButton}
+          {error && <p className="muted small">{error}</p>}
+          <p className="muted small">
+            No browser wallet? Link from the terminal instead: <code>npx @gennode/node wallet 0xYOUR_ADDRESS</code>
+          </p>
         </div>
       ) : (
         <div className="card">

@@ -190,7 +190,7 @@ export default function App() {
             {connecting ? 'Waiting for wallet…' : 'Connect wallet'}
           </button>
           <div className="hint">
-            Your node won't run until a wallet is connected. A browser tab opens — sign in with Privy (email, social, or
+            Your node won't run until a wallet is connected. A browser tab opens — connect MetaMask (or any browser
             wallet), then come back here.
           </div>
         </>

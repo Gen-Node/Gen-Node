@@ -106,7 +106,7 @@ gennode/
 ├─ apps/
 │  ├─ web/        # landing page         (Vite + React + Tailwind)
 │  ├─ docs/       # documentation        (VitePress)
-│  ├─ dashboard/  # node dashboard       (Vite + React + Privy → app.gennode.org)
+│  ├─ dashboard/  # node dashboard       (Vite + React + MetaMask → app.gennode.org)
 │  ├─ gateway/    # coordinator API      (Node; serves the built dashboard)
 │  └─ desktop/    # desktop node app     (Tauri + React)
 ├─ packages/

@@ -20,7 +20,7 @@ npm run icons          # regenerate app icons from app-icon.png
 
 ## How it works
 - On launch the app registers this device with the coordinator (`https://app.gennode.org`). **One device = one node**, enforced by a hashed device fingerprint (machine id + CPU) plus a short CPU benchmark that proves real hardware — basic anti-sybil.
-- **Wallet-first:** connect your wallet before the node starts earning. "Connect wallet" starts a link (`/v1/node/link-start`), opens the dashboard in your browser to approve it (Privy), and the app picks up the linked wallet automatically.
+- **Wallet-first:** connect your wallet before the node starts earning. "Connect wallet" starts a link (`/v1/node/link-start`), opens the dashboard in your browser to approve it with your browser wallet (MetaMask), and the app picks up the linked wallet automatically.
 - While running, the app sends a heartbeat every 30s and accrues **points = uptime × capacity** (CPU cores, RAM, benchmark). Points convert to $GENNODE later — the token is not yet launched.
 - A system tray icon (Show / Quit) is included.
 

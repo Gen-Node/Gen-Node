@@ -190,7 +190,7 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, { ok: true, wallet: address })
   }
 
-  // node ↔ dashboard wallet link: the app starts a code, the (Privy) dashboard approves it
+  // node ↔ dashboard wallet link: the app starts a code, the dashboard (wallet owner) approves it
   if (req.method === 'POST' && pathname === '/v1/node/link-start') {
     const b = await readBody(req)
     const nk = authNode(req, b)
