@@ -31,6 +31,13 @@ export default function App() {
   const [leaders, setLeaders] = useState<LeaderRow[]>([])
   const [linkMsg, setLinkMsg] = useState('')
   const timer = useRef<number | null>(null)
+  // if wallet sign-in hasn't come up after a few seconds, say so instead of spinning forever
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    if (ready) return
+    const t = window.setTimeout(() => setSlow(true), 8000)
+    return () => clearTimeout(t)
+  }, [ready])
 
   const api = location.origin
   const address = (user?.wallet?.address || wallets[0]?.address || '').toLowerCase()
@@ -93,19 +100,14 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [address])
 
-  if (!ready)
-    return (
-      <div className="app">
-        <div className="muted center">Loading…</div>
-      </div>
-    )
-
   return (
     <div className="app">
       <header>
         <span className="brand">🧬 GENNODE</span>
         <span className="spacer" />
-        {authenticated ? (
+        {!ready ? (
+          <span className="pill muted">{slow ? "sign-in offline" : "connecting…"}</span>
+        ) : authenticated ? (
           <span className="row">
             <span className="pill">{address ? short(address) : 'no wallet'}</span>
             <button className="ghost" onClick={logout}>
@@ -126,7 +128,19 @@ export default function App() {
 
       {linkMsg && <div className="card accent">{linkMsg}</div>}
 
-      {!authenticated ? (
+      {!ready ? (
+        <div className="card center">
+          {slow ? (
+            <p className="muted">
+              Wallet sign-in is temporarily unavailable. Your node keeps earning points as usual. To link a
+              payout wallet from the terminal, run <code>npx @gennode/node wallet 0xYOUR_ADDRESS</code>. The live
+              network stats and leaderboard below are unaffected.
+            </p>
+          ) : (
+            <p className="muted">Loading wallet sign-in…</p>
+          )}
+        </div>
+      ) : !authenticated ? (
         <div className="card center">
           <p className="muted">Connect to see your node and points.</p>
           <button className="primary big" onClick={login}>

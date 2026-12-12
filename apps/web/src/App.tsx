@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import DNA from './components/DNA'
 import Model3D from './components/Model3D'
 import Intro from './components/Intro'
+import NetworkGlobe from './components/NetworkGlobe'
+import { compact, useNetwork } from './useNetwork'
 
 const X_URL = 'https://x.com/gennode'
 const DOCS_URL = 'https://docs.gennode.org'
 const RELEASES_URL = 'https://github.com/Gen-Node/Gen-Node/releases'
+const DASHBOARD_URL = 'https://app.gennode.org'
 
 function Pill({ color, label }: { color: string; label: string }) {
   return (
@@ -83,12 +85,12 @@ const problems = [
 const steps = [
   { n: '01', t: 'Download', d: 'Get the Gennode app for macOS, Windows or Linux. One click — or run npx @gennode/node.', tag: 'Live', live: true },
   { n: '02', t: 'Connect wallet', d: 'Link a wallet — your node identity. Keeps the network sybil-resistant and fair.', tag: 'Live', live: true },
-  { n: '03', t: 'Run a node', d: 'Your idle GPU joins the network and stays online. It runs quietly in the tray.', tag: 'Live', live: true },
-  { n: '04', t: 'Earn $GENNODE', d: 'Earn points for uptime × capacity. Points convert to $GENNODE in the airdrop.', tag: 'Live (points)', live: true },
+  { n: '03', t: 'Run a node', d: 'Your computer joins the network and stays online. It runs quietly in the tray.', tag: 'Live', live: true },
+  { n: '04', t: 'Earn points', d: 'Earn points for uptime × capacity, toward the planned $GENNODE airdrop.', tag: 'Live (points)', live: true },
 ]
 
 const roadmap = [
-  { p: 'Phase 1', t: 'Node app + points', d: 'Desktop node (Mac/Win/Linux), wallet, uptime → points, leaderboard.', state: 'now' },
+  { p: 'Phase 1', t: 'Node app + points', d: 'Live since Jun 2026 — desktop node (Mac/Win/Linux), wallet, uptime → points, live leaderboard.', state: 'now' },
   { p: 'Phase 2', t: 'Token launch', d: '$GENNODE fair launch on Base via Bankr. Season 1 points open.', state: 'next' },
   { p: 'Phase 3', t: 'Airdrop & growth', d: 'Points → $GENNODE airdrop. Referrals, staking, holder boosts.', state: 'next' },
   { p: 'Phase 4', t: 'Real compute', d: 'Nodes run real bio jobs (genomics, protein analysis) + proof-of-compute + paying demand.', state: 'coming' },
@@ -116,6 +118,7 @@ function Nav() {
     ['Token', '#token'],
     ['Roadmap', '#roadmap'],
     ['Docs', DOCS_URL],
+    ['Dashboard', DASHBOARD_URL],
   ]
   return (
     <header className="sticky top-0 z-50 border-b border-white/5 bg-ink/70 backdrop-blur-md">
@@ -139,45 +142,69 @@ function Nav() {
   )
 }
 
+function LiveStrip() {
+  const { stats, error } = useNetwork()
+  if (!stats) {
+    return <p className="mt-8 text-sm text-white/40">{error ? 'Live network stats unavailable right now.' : 'Connecting to the network…'}</p>
+  }
+  const items = [
+    [stats.nodesTotal.toLocaleString('en-US'), 'nodes registered'],
+    [stats.nodesOnline.toLocaleString('en-US'), 'online now'],
+    [compact(stats.totalPoints), 'points earned'],
+  ]
+  return (
+    <div className="mt-8 flex flex-wrap items-stretch gap-3">
+      {items.map(([v, l], i) => (
+        <div key={l} className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5">
+          <div className="flex items-center gap-2 font-chalk text-2xl text-bluex">
+            {i === 1 && <span className="live-dot h-2 w-2 rounded-full bg-bluex" />}
+            {v}
+          </div>
+          <div className="text-[11px] uppercase tracking-widest text-white/45">{l}</div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 function Hero() {
+  const { stats } = useNetwork()
   return (
     <div id="top" className="relative overflow-hidden">
-      {/* 3D DNA backdrop */}
-      <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-1/2 md:block">
-        <DNA />
-      </div>
-
       <Section className="relative z-10 pb-24 pt-20 md:pt-28">
         <div className="max-w-2xl fade-up">
           <div className="mb-5 flex flex-wrap gap-3">
-            <Pill color="#22d3ee" label="Network: building" />
+            <Pill color="#22d3ee" label={stats ? 'Network: live' : 'Network'} />
             <Pill color="#818cf8" label="100% fair launch" />
           </div>
 
           <h1 className="text-5xl font-extrabold leading-[1.05] tracking-tight md:text-6xl">
             Run a node, power private bio compute,
             <br />
-            <span className="font-chalk text-6xl text-bluex glow-text md:text-7xl">earn $GENNODE.</span>
+            <span className="font-chalk text-6xl text-bluex glow-text md:text-7xl">earn toward $GENNODE.</span>
           </h1>
 
           <p className="mt-6 max-w-xl text-lg text-white/70">
-            Download Gennode, connect your wallet, and put your <strong className="text-white">idle GPU + storage</strong> to
-            work powering a <strong className="text-white">private, torrent-like network for bio &amp; DNA compute</strong> —
-            DNA &amp; genome analysis, protein folding, drug discovery, disease research. Earn while it runs. Mac · Windows · Linux.
+            Download Gennode, connect your wallet and keep a node online to help bootstrap a{' '}
+            <strong className="text-white">private, torrent-like network for bio &amp; DNA compute</strong> — built for DNA
+            &amp; genome analysis, protein folding, drug discovery and disease research. Earn points while it runs. Mac ·
+            Windows · Linux.
           </p>
 
-          <div className="mt-9 flex flex-wrap gap-4">
+          <LiveStrip />
+
+          <div className="mt-8 flex flex-wrap gap-4">
             <a href="#run" className="btn btn-primary px-6 py-3">
               Run a node
             </a>
             <a href="#waitlist" className="btn btn-ghost px-6 py-3">
-              Join the airdrop →
+              Follow for airdrop news →
             </a>
           </div>
 
           <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-white/55">
             <span>💻 Mac · Windows · Linux</span>
-            <span>🟢 Earn while idle</span>
+            <span>🟢 Earn points while idle</span>
             <span>🛡 Fair launch</span>
             <span>⛓ Built on Base</span>
           </div>
@@ -186,10 +213,6 @@ function Hero() {
         </div>
       </Section>
 
-      {/* mobile DNA */}
-      <div className="pointer-events-none mx-auto h-72 w-full max-w-sm md:hidden">
-        <DNA />
-      </div>
     </div>
   )
 }
@@ -212,7 +235,7 @@ function Problem() {
         ))}
       </div>
 
-      <div className="mt-8 rounded-2xl border border-bluex/25 bg-bluex/5 p-7 text-center glow-text">
+      <div className="mt-8 rounded-2xl border border-bluex/25 bg-bluex/5 p-7 text-center glow-text backdrop-blur-md">
         <p className="text-sm uppercase tracking-widest text-white/50">Gennode is built for one vertical</p>
         <p className="font-chalk text-5xl text-bluex md:text-6xl">BIO-COMPUTE</p>
         <p className="mt-1 text-white/60">A private, node-powered compute layer for bio &amp; DNA. Genes meet nodes.</p>
@@ -242,33 +265,74 @@ function How() {
   )
 }
 
+function LiveCard() {
+  const { stats, top, error } = useNetwork()
+  return (
+    <div className="card p-5">
+      <div className="mb-4 flex items-center gap-2 border-b border-white/5 pb-3">
+        <img src="/dna.svg" alt="" className="h-5 w-5" />
+        <span className="text-sm font-semibold">Gennode network</span>
+        <span className="ml-auto inline-flex items-center gap-1.5 text-xs text-bluex">
+          <span className="live-dot h-2 w-2 rounded-full bg-bluex" /> live
+        </span>
+      </div>
+      <div className="grid grid-cols-3 gap-3 text-center text-sm">
+        {[
+          [stats ? stats.nodesTotal.toLocaleString('en-US') : '—', 'nodes'],
+          [stats ? stats.nodesOnline.toLocaleString('en-US') : '—', 'online now'],
+          [stats ? compact(stats.totalPoints) : '—', 'points'],
+        ].map(([v, l]) => (
+          <div key={l} className="rounded-xl bg-white/5 p-3">
+            <div className="font-chalk text-2xl text-bluex">{v}</div>
+            <div className="text-xs text-white/50">{l}</div>
+          </div>
+        ))}
+      </div>
+      <div className="mt-4 text-[11px] uppercase tracking-widest text-white/40">Top nodes</div>
+      <div className="mt-2 space-y-1.5 text-sm">
+        {top.length === 0 && <div className="text-white/40">{error ? 'Leaderboard unavailable right now.' : 'Loading…'}</div>}
+        {top.map((r) => (
+          <div key={r.id} className="flex items-center gap-3 rounded-lg bg-white/[0.03] px-3 py-1.5">
+            <span className="w-5 text-white/40">#{r.rank}</span>
+            <span
+              className={`h-2 w-2 rounded-full ${r.online ? 'live-dot bg-bluex' : 'bg-white/20'}`}
+              title={r.online ? 'online' : 'offline'}
+            />
+            <span className="font-mono text-xs text-white/75">{r.id}</span>
+            <span className="text-xs text-white/40">×{r.cap}</span>
+            <span className="ml-auto font-mono text-xs text-white/80">{Math.round(r.points).toLocaleString('en-US')}</span>
+          </div>
+        ))}
+      </div>
+      <a
+        href={DASHBOARD_URL}
+        target="_blank"
+        rel="noreferrer"
+        className="mt-4 block rounded-full bg-bluex/15 px-4 py-2 text-center text-sm text-bluex transition hover:bg-bluex/25"
+      >
+        Open the dashboard →
+      </a>
+      <p className="mt-3 text-center text-[10px] text-white/35">Live from the Gennode coordinator · refreshes every 30s.</p>
+    </div>
+  )
+}
+
 function RunNode() {
   return (
     <Section id="run" className="py-20">
-      <div className="mb-12 grid grid-cols-2 gap-5">
-        <div className="card flex flex-col items-center p-4">
-          <Model3D src="/models/node.glb" tint="#22d3ee" className="h-36 w-full" />
-          <div className="mt-1 text-sm font-semibold text-white/90">Your node</div>
-        </div>
-        <div className="card flex flex-col items-center p-4">
-          <Model3D src="/models/galaxy.glb" tint="#a78bfa" className="h-36 w-full" />
-          <div className="mt-1 text-sm font-semibold text-white/90">The network</div>
-        </div>
-      </div>
-
       <div className="grid items-center gap-10 md:grid-cols-2">
         <div>
           <Pill color="#22d3ee" label="App: live (early access)" />
           <h2 className="mt-4 text-3xl font-bold md:text-4xl">A node anyone can run</h2>
           <p className="mt-4 text-white/70">
-            One install, no command line, no config. It runs quietly in your tray and turns idle GPU time into rewards —
-            a one-click way to join the network. Prefer the terminal? Run <code className="rounded bg-white/10 px-1.5 py-0.5 text-bluex">npx @gennode/node</code>.
+            One install, no command line, no config. It runs quietly in your tray and turns idle time into points — a
+            one-click way to join the network. Prefer the terminal? Run <code className="rounded bg-white/10 px-1.5 py-0.5 text-bluex">npx @gennode/node</code>.
           </p>
           <ul className="mt-6 space-y-3 text-sm text-white/70">
-            <li>🟢 Passive — earn points for uptime × capacity (CPU benchmark today; GPU &amp; storage rewards on the roadmap).</li>
+            <li>🟢 Passive — earn points for uptime × capacity today; real bio compute jobs are next on the roadmap.</li>
             <li>🔒 Torrent-like data layer (planned) — bio datasets will be encrypted &amp; sharded; you never see raw data.</li>
-            <li>🧬 Powers private bio &amp; DNA: genome analysis, protein folding, drug discovery, disease research.</li>
-            <li>🛡️ Wallet-bound identity — sybil-resistant, fair for everyone.</li>
+            <li>🧬 Built for private bio &amp; DNA: genome analysis, protein folding, drug discovery, disease research.</li>
+            <li>🛡️ Wallet-linked identity — basic device checks today, stronger anti-sybil before any snapshot.</li>
           </ul>
           <div className="mt-7 flex flex-wrap gap-3">
             <a href={RELEASES_URL} target="_blank" rel="noreferrer" className="btn btn-primary px-5 py-2.5">
@@ -280,45 +344,7 @@ function RunNode() {
           </div>
         </div>
 
-        {/* node status mock — illustrative preview, not live data */}
-        <div className="card p-5">
-          <div className="mb-4 flex items-center gap-2 border-b border-white/5 pb-3">
-            <img src="/dna.svg" alt="" className="h-5 w-5" />
-            <span className="text-sm font-semibold">Gennode Node</span>
-            <span className="rounded-full border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] uppercase tracking-widest text-white/50">
-              Preview
-            </span>
-            <span className="ml-auto inline-flex items-center gap-1.5 text-xs text-bluex">
-              <span className="h-2 w-2 rounded-full bg-bluex" style={{ boxShadow: '0 0 8px #22d3ee' }} /> running
-            </span>
-          </div>
-          <div className="grid grid-cols-2 gap-3 text-center text-sm">
-            <div className="rounded-xl bg-white/5 p-3">
-              <div className="font-chalk text-2xl text-bluex">12,480</div>
-              <div className="text-xs text-white/50">points</div>
-            </div>
-            <div className="rounded-xl bg-white/5 p-3">
-              <div className="font-chalk text-2xl text-bluex">99.8%</div>
-              <div className="text-xs text-white/50">uptime</div>
-            </div>
-          </div>
-          <div className="mt-3 space-y-2 text-sm text-white/70">
-            <div className="flex justify-between">
-              <span className="text-white/50">GPU</span>
-              <span>RTX 4070 · detected</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-white/50">Wallet</span>
-              <span>0x9a…3f2c</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-white/50">Network</span>
-              <span>4,200 nodes online</span>
-            </div>
-          </div>
-          <div className="mt-4 rounded-full bg-bluex/15 px-4 py-2 text-center text-sm text-bluex">Stop node</div>
-          <p className="mt-3 text-center text-[10px] text-white/35">Illustrative preview — not live network data.</p>
-        </div>
+        <LiveCard />
       </div>
     </Section>
   )
@@ -326,7 +352,7 @@ function RunNode() {
 
 const flywheel = [
   { t: 'Real usage', s: 'compute & swaps' },
-  { t: 'Trading fees', s: '1.2% per swap' },
+  { t: 'Trading fees', s: 'per-swap fee, set at launch' },
   { t: 'Treasury · Rewards · Buyback', s: 'routed on-chain' },
   { t: 'More nodes → growth', s: 'network effect' },
 ]
@@ -363,7 +389,7 @@ function Token() {
             <span className="font-chalk text-bluex">$GENNODE</span> — the fuel of the network
           </h2>
           <p className="mt-4 text-white/70">
-            Launching on <strong className="text-white">Base</strong> via Bankr as a{' '}
+            Planned to launch on <strong className="text-white">Base</strong> via Bankr as a{' '}
             <strong className="text-white">100% fair launch</strong> — no team allocation, no pre-mine, no insider buy.
             Fixed supply of 100B, every token on the open market. Treasury and node rewards are funded entirely by
             trading fees.
@@ -374,8 +400,8 @@ function Token() {
               $GENNODE in the airdrop.
             </div>
             <div className="card p-4 text-sm">
-              <span className="text-bluex">Hold for more.</span> Fees buy back $GENNODE; holders/stakers get boosted
-              rewards (soon).
+              <span className="text-bluex">Fair by design.</span> No team allocation, no pre-mine, no insider buy. The
+              fee routing (treasury · rewards · buyback) will be published before launch.
             </div>
           </div>
           <p className="mt-6 text-xs text-white/40">
@@ -457,8 +483,6 @@ const showcase = [
   { src: '/models/capsule.glb', label: 'Drug discovery', tint: '#22d3ee' },
   { src: '/models/atom.glb', label: 'Disease research', tint: '#38bdf8' },
   { src: '/models/dna.glb', label: 'DNA & genome analysis', tint: '#22d3ee' },
-  { src: '/models/node.glb', label: 'Your node', tint: '#818cf8' },
-  { src: '/models/galaxy.glb', label: 'The network', tint: '#a78bfa' },
 ]
 
 function Showcase() {
@@ -466,7 +490,7 @@ function Showcase() {
     <Section id="science" className="py-20">
       <h2 className="text-center text-3xl font-bold md:text-4xl">What the network computes</h2>
       <p className="mx-auto mt-2 max-w-xl text-center text-white/60">
-        Built for one vertical: private bio &amp; DNA. The heavy bio &amp; health workloads your nodes will power.
+        Built for one vertical: private bio &amp; DNA. The heavy bio &amp; health workloads the network is being built to power.
       </p>
       <div className="mt-12 grid grid-cols-2 gap-5 md:grid-cols-3">
         {showcase.map((m) => (
@@ -481,9 +505,9 @@ function Showcase() {
 }
 
 const layers = [
-  { n: '01', t: 'Compute', d: 'Nodes run heavy bio jobs on idle GPUs — DNA & genome analysis, protein folding, drug discovery, disease research.', c: '#22d3ee' },
+  { n: '01', t: 'Compute', d: 'Next on the roadmap: nodes run heavy bio jobs — DNA & genome analysis, protein folding, drug discovery, disease research. Today nodes earn points for uptime.', c: '#22d3ee' },
   { n: '02', t: 'Data — torrent-like', d: 'Big, sensitive bio datasets & results are encrypted, sharded and served peer-to-peer across nodes (planned). Operators never see raw data.', c: '#5eead4' },
-  { n: '03', t: 'Models', d: 'Open bio models today; a purpose-built Gennode bio model the network runs to analyze DNA & proteins over time.', c: '#818cf8' },
+  { n: '03', t: 'Models', d: 'Planned: open bio models first, then a purpose-built Gennode bio model the network runs to analyze DNA & proteins.', c: '#818cf8' },
 ]
 
 function Layers() {
@@ -505,7 +529,7 @@ function Layers() {
         ))}
       </div>
       <p className="mt-6 text-center text-sm text-white/45">
-        Run a node and contribute <strong className="text-white/70">GPU + storage</strong> to all three.{' '}
+        Run a node today — compute, data and model work roll out on the roadmap.{' '}
         <a href={`${DOCS_URL}/node-network`} className="text-bluex hover:underline">
           Read the docs →
         </a>
@@ -517,7 +541,7 @@ function Layers() {
 function Waitlist() {
   return (
     <Section id="waitlist" className="py-20">
-      <div className="rounded-3xl border border-bluex/20 bg-gradient-to-b from-bluex/10 to-transparent p-10 text-center">
+      <div className="rounded-3xl border border-bluex/20 bg-gradient-to-b from-bluex/10 to-ink/60 p-10 text-center backdrop-blur-md">
         <h2 className="text-3xl font-bold md:text-4xl">Be an early node</h2>
         <p className="mx-auto mt-3 max-w-xl text-white/65">
           The node app is live — run one today and start earning points toward the $GENNODE airdrop. Follow Gennode
@@ -550,12 +574,15 @@ function Footer() {
             <img src="/dna.svg" alt="Gennode" className="h-8 w-8 rounded-sm" />
             <span className="font-bold tracking-wide">GENNODE</span>
           </div>
-          <div className="flex items-center gap-6 text-sm text-white/60">
+          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-white/60">
             <a href="#run" className="transition hover:text-white">
               Run a node
             </a>
             <a href={DOCS_URL} className="transition hover:text-white">
               Docs
+            </a>
+            <a href={DASHBOARD_URL} className="transition hover:text-white">
+              Dashboard
             </a>
             <a href="#token" className="transition hover:text-white">
               Token
@@ -586,11 +613,32 @@ function Footer() {
   )
 }
 
+function BackgroundGlobe() {
+  const { stats } = useNetwork()
+  return <NetworkGlobe total={stats?.nodesTotal ?? 0} online={stats?.nodesOnline ?? 0} />
+}
+
 export default function App() {
-  const [introDone, setIntroDone] = useState(false)
+  // the intro plays once per browser; returning visitors go straight to the page
+  const [introDone, setIntroDone] = useState(() => {
+    try {
+      return localStorage.getItem("gn_intro_seen") === "1"
+    } catch {
+      return false
+    }
+  })
+  const finishIntro = () => {
+    try {
+      localStorage.setItem("gn_intro_seen", "1")
+    } catch {
+      /* private mode */
+    }
+    setIntroDone(true)
+  }
   return (
     <div className="bg-board relative min-h-screen">
-      {!introDone && <Intro onDone={() => setIntroDone(true)} />}
+      {!introDone && <Intro onDone={finishIntro} />}
+      <BackgroundGlobe />
       <MotifDNA className="pointer-events-none fixed left-3 top-28 z-0 hidden h-44 w-16 text-bluex/15 lg:block" />
       <MotifMolecule className="pointer-events-none fixed bottom-8 right-5 z-0 hidden h-28 w-28 text-indigox/15 lg:block" />
       <Nav />
